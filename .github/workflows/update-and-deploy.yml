@@ -286,9 +286,39 @@ jobs:
         run: |
           set -euo pipefail
           base="https://github.com/nflverse/nflverse-data/releases/download"
-          curl --silent --show-error --fail --location --retry 3 "${base}/weekly_rosters/roster_weekly_2026.csv" --output data/roster_weekly_2026.csv
-          curl --silent --show-error --fail --location --retry 3 "${base}/contracts/historical_contracts.csv.gz" --output data/historical_contracts.csv.gz
-          curl --silent --show-error --fail --location --retry 3 "${base}/teams/teams_colors_logos.csv" --output data/teams_colors_logos.csv
+
+          # Weekly roster is required for the team platform. Try both published
+          # CSV formats so a missing/renamed asset does not immediately break the run.
+          if curl --silent --show-error --fail --location --retry 2 "${base}/weekly_rosters/roster_weekly_2026.csv" --output data/roster_weekly_2026.csv; then
+            echo "Weekly roster CSV downloaded."
+          elif curl --silent --show-error --fail --location --retry 2 "${base}/weekly_rosters/roster_weekly_2026.csv.gz" --output data/roster_weekly_2026.csv.gz; then
+            gzip -dc data/roster_weekly_2026.csv.gz > data/roster_weekly_2026.csv
+            rm -f data/roster_weekly_2026.csv.gz
+            echo "Weekly roster gzip downloaded and unpacked."
+          else
+            echo "::error::Unable to download 2026 weekly roster in CSV or CSV.GZ format."
+            exit 1
+          fi
+          test -s data/roster_weekly_2026.csv
+
+          # Contracts are supplementary. Try the compressed and uncompressed
+          # release assets; missing contracts must not block roster publishing.
+          if curl --silent --show-error --fail --location --retry 2 "${base}/contracts/historical_contracts.csv.gz" --output data/historical_contracts.csv.gz; then
+            echo "Historical contracts downloaded (gzip)."
+          elif curl --silent --show-error --fail --location --retry 2 "${base}/contracts/historical_contracts.csv" --output data/historical_contracts.csv; then
+            echo "Historical contracts downloaded (CSV)."
+          else
+            echo "::warning::Contracts feed unavailable; contract details will be omitted."
+            rm -f data/historical_contracts.csv.gz data/historical_contracts.csv
+          fi
+
+          if curl --silent --show-error --fail --location --retry 2 "${base}/teams/teams_colors_logos.csv" --output data/teams_colors_logos.csv; then
+            echo "Team metadata downloaded."
+          else
+            echo "::warning::Team metadata feed unavailable; default team metadata will be used."
+            rm -f data/teams_colors_logos.csv
+          fi
+
           if curl --silent --show-error --fail --location --retry 2 "${base}/depth_charts/depth_charts_2026.csv" --output data/depth_charts_2026.csv; then
             echo "Current depth charts downloaded."
           else
