@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const site = path.resolve('site');
 const expectedPages = [
-  'index.html','tracker.html','player.html','health.html','advanced.html',
+  'index.html','downloads.html','tracker.html','player.html','health.html','advanced.html',
   'research.html','calendar.html','accuracy.html','news.html','playbook.html','rulebook.html','teams.html','commentary.html','favorites.html'
 ];
 
@@ -27,6 +27,13 @@ for (const page of expectedPages) {
     assert.ok(fs.existsSync(resolved), page + ' references a missing local asset: ' + target);
   }
 }
+
+for (const asset of ['manifest.webmanifest', 'service-worker.js', 'app-icon.svg']) {
+  assert.ok(fs.existsSync(path.join(site, asset)), 'Published PWA asset is missing: ' + asset);
+}
+const downloadPage = fs.readFileSync(path.join(site, 'downloads.html'), 'utf8');
+assert.ok(downloadPage.includes('./manifest.webmanifest'), 'Download page must reference the published PWA manifest.');
+assert.ok(downloadPage.includes('./service-worker.js'), 'Download page must register the published service worker.');
 
 const teamPage = fs.readFileSync(path.join(site, 'teams.html'), 'utf8');
 for (const id of ['franchiseDossier','teamIdentity','dossierKpis','dossierTabs','dossierContent']) {

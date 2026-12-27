@@ -364,6 +364,14 @@ jobs:
           set -euo pipefail
           mkdir -p site/data
           cp index.html site/index.html
+          cp downloads.html site/downloads.html
+          cp manifest.webmanifest site/manifest.webmanifest
+          cp service-worker.js site/service-worker.js
+          cp app-icon.svg site/app-icon.svg
+          test -s site/downloads.html
+          test -s site/manifest.webmanifest
+          test -s site/service-worker.js
+          test -s site/app-icon.svg
           cp favorites.html site/favorites.html
           cp favorites.js site/favorites.js
           test -s site/favorites.html

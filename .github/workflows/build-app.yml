@@ -40,20 +40,41 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/app-v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify release tag matches app version
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          expected="app-v${version}"
+          if [[ "$GITHUB_REF_NAME" != "$expected" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version (expected $expected)." >&2
+            exit 1
+          fi
       - name: Download all installers
         uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
+      - name: Verify installers are present
+        shell: bash
+        run: |
+          set -euo pipefail
+          compgen -G 'release-assets/*.dmg' >/dev/null || { echo 'Missing macOS DMG.' >&2; exit 1; }
+          compgen -G 'release-assets/*.exe' >/dev/null || { echo 'Missing Windows EXE.' >&2; exit 1; }
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: release-assets/*
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'app-v1.0.0' }}
-          target_commitish: main
+          files: |
+            release-assets/*.dmg
+            release-assets/*.exe
+          fail_on_unmatched_files: true
+          tag_name: ${{ github.ref_name }}
           make_latest: true
           overwrite_files: true
           generate_release_notes: true

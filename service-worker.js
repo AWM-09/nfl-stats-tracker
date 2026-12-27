@@ -2,6 +2,7 @@ const VERSION = "amts-pwa-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./downloads.html",
   "./manifest.webmanifest",
   "./app-icon.svg",
   "./favicon.svg"
