@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "AlexMyrusTalksSports NFL Analytics",
+  "short_name": "NFL Analytics",
+  "description": "NFL statistics, player profiles, team analytics and commentary tools.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09111a",
+  "theme_color": "#09111a",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    { "src": "./app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
