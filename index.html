@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="nfl-stats-build" content="site-usability-2026-11-11-v1">
 <meta name="theme-color" content="#09111a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NFL Analytics">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=3">
 <title>AlexMyrusTalksSports | NFL Analytics Platform</title>
 <style>
@@ -19,6 +23,7 @@ a{color:inherit;text-decoration:none}main{max-width:1440px;margin:auto;padding:2
 @media(max-width:560px){main{padding:16px 10px 32px}.logo{width:50px;height:50px}.brand{align-items:center;max-width:100%}.brand-copy{overflow-wrap:anywhere}.nav{justify-content:flex-start;gap:4px;width:100%}.nav a{padding:7px 8px}.hero{padding:22px 0 18px}.sub{font-size:14px}.tools{grid-template-columns:1fr}.tool{min-height:unset}.button{flex:1}.healthbar{align-items:flex-start}.recommend-actions .button{width:100%}}
 </style>
   <script src="./sortable-tables.js" defer></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("App installation support unavailable:",error)));}</script>
 </head>
 <body>
 <main>
@@ -30,9 +35,9 @@ a{color:inherit;text-decoration:none}main{max-width:1440px;margin:auto;padding:2
  <div class="eyebrow">Your NFL data workspace</div>
  <h1 class="title">Understand the game.<br><span>Beyond the box score.</span></h1>
  <p class="sub">Explore player performances, historical records, team efficiency, game data and NFL strategy in one connected analytics platform. Search across seasons, compare players, investigate trends and build evidence-led sports content.</p>
- <div class="hero-actions"><a class="button primary" href="./tracker.html">Open Stats Tracker ↗</a><a class="button" href="./player.html">Explore Player Profiles ↗</a><a class="button" href="./calendar.html">Open Game Centre ↗</a><a class="button youtube" href="https://www.youtube.com/@AlexMyrusTalksSports" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>
+ <div class="hero-actions"><a class="button primary" href="./tracker.html">Open Stats Tracker ↗</a><a class="button" href="./player.html">Explore Player Profiles ↗</a><a class="button" href="./calendar.html">Open Game Centre ↗</a><a class="button" href="./downloads.html">Download the app ↗</a><a class="button youtube" href="https://www.youtube.com/@AlexMyrusTalksSports" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>
 </section>
-<div class="healthbar" aria-live="polite"><span class="dot" id="healthDot"></span><strong id="healthLabel">Checking data status…</strong><span id="healthDetail">Reading the latest published build metadata.</span><a href="./health.html" style="color:var(--accent);margin-left:auto">View system health ↗</a></div>
+<div class="healthbar" aria-live="polite"><span class="dot" id="healthDot"></span><strong id="healthLabel">Checking data status…</strong><span id="healthDetail">Reading the latest published build metadata.</span><a href="./health.html" style="color:var(--accent)">View system health ↗</a><a href="./downloads.html" style="color:var(--accent);margin-left:auto">Download the app ↗</a></div>
 
 <div class="section-title"><div><h2>Explore the platform</h2><p>Choose a tool based on what you want to investigate.</p></div></div>
 <section class="tools">
