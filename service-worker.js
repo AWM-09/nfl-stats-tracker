@@ -22,7 +22,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   // Always prefer fresh pages and datasets; retain the last successful copy for offline fallback.
-  if (request.mode === "navigate" || /\\.csv(?:$|\\?)/i.test(url.pathname + url.search)) {
+  if (request.mode === "navigate" || /\.csv(?:$|\?)/i.test(url.pathname + url.search)) {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
