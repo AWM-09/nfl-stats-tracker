@@ -9,7 +9,9 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 6,12,18 * * *'
+      timezone: 'Europe/London'
+    - cron: '0 8 * * 4'
       timezone: 'Europe/London'
   push:
     branches: [main]
