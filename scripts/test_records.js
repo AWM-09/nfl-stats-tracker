@@ -65,6 +65,24 @@ test('player profile summaries combine weekly stats accurately', () => {
 test('season passing yards sum weekly totals', () => {
  near(sandbox.recordAggregateValue([row({passing_yards:'400'}),row({week:2,passing_yards:'300'})],'passing_yards','season'),700,'Passing yards');
 });
+test('requested passing metric catalogue is complete', () => {
+ for(const key of ['attempts','completions','completion_pct','passing_yards','pass_yards_per_attempt','passing_tds','passing_interceptions','pass_td_pct','pass_int_pct','passing_epa_per_dropback']) {
+  assert.ok(sandbox.__recordMetricKeys.includes(key),'Missing passing metric '+key);
+ }
+});
+test('EPA per dropback uses combined passing EPA over attempts plus sacks', () => {
+ const rows=[row({attempts:'10',passing_epa:'4',sacks_suffered:'2'}),row({week:2,attempts:'20',passing_epa:'5',sacks_suffered:'3'})];
+ near(sandbox.metricValue(rows[0],'passing_epa_per_dropback'),4/12,'Weekly EPA per dropback');
+ near(sandbox.recordAggregateValue(rows,'passing_epa_per_dropback','season'),9/35,'Season EPA per dropback');
+});
+test('career profile index exposes requested passing totals and ratios', () => {
+ const profiles=new Map();
+ const rows=[row({player_id:'P-EPA',player:'EPA Audit QB',attempts:'10',completions:'8',passing_yards:'100',passing_tds:'2',passing_interceptions:'1',passing_epa:'4',sacks_suffered:'2'})];
+ sandbox.__addPlayerProfileSeason(profiles,'epa audit qb',rows,2025);
+ const stats=profiles.get('epa audit qb').seasons[0].stats;
+ assert.equal(stats.attempts,10);assert.equal(stats.completions,8);
+ near(stats.passing_epa_per_dropback,0.333,'Indexed EPA per dropback');
+});
 test('completion percentage uses total completions / attempts', () => {
  near(sandbox.recordAggregateValue([row({attempts:'10',completions:'8'}),row({week:2,attempts:'40',completions:'20'})],'completion_pct','season'),56,'Completion percentage');
 });
