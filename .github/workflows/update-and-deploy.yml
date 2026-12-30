@@ -110,6 +110,9 @@ jobs:
       - name: Test NFL Research Lab calculations
         run: node scripts/test_research.js
 
+      - name: Test GP and SNAPS integration
+        run: node scripts/test_player_participation.js
+
       - name: Validate Commentary Box structure and data assumptions
         run: node scripts/test_commentary.js
 
@@ -118,6 +121,9 @@ jobs:
 
       - name: Test franchise dossier data builder
         run: python3 -m unittest discover -s scripts -p 'test_team_platform.py'
+
+      - name: Test player snap-count merge
+        run: python3 -m unittest discover -s scripts -p 'test_snap_counts.py'
 
       - name: Download weekly player stats for 2000–2026 (regular season and playoffs)
         shell: bash
@@ -197,6 +203,27 @@ jobs:
             test -s "data/stats_player_week_${year}.csv"
             head -n 1 "data/stats_player_week_${year}.csv" | grep -qi 'week'
           done
+
+      - name: Download player snap counts for available seasons
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/nflverse/nflverse-data/releases/download/snap_counts"
+          for year in 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 2026; do
+            output="data/snap_counts_${year}.csv"
+            if curl --silent --show-error --fail --location --retry 2 "${base}/snap_counts_${year}.csv" --output "${output}.tmp"; then
+              if test -s "${output}.tmp" && head -n 1 "${output}.tmp" | grep -q 'offense_snaps' && grep -q 'defense_snaps' "${output}.tmp" && grep -q 'st_snaps' "${output}.tmp"; then
+                mv "${output}.tmp" "$output"
+              else
+                echo "::warning::Snap-count feed for ${year} had an unexpected schema; GP and SNAPS will be unavailable for that season."
+                rm -f "${output}.tmp"
+              fi
+            else
+              echo "::warning::Snap-count feed for ${year} is unavailable; GP and SNAPS will remain blank for that season."
+              rm -f "${output}.tmp"
+            fi
+          done
+          python3 scripts/merge_snap_counts.py
 
       - name: Download Next Gen Stats passing, receiving and rushing data
         shell: bash

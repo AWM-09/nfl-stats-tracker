@@ -61,8 +61,9 @@ const fmt=(v,places=0)=>v===null||v===undefined||!Number.isFinite(Number(v))?'�
 const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 let playerIndex=null,currentProfile=null,gameRowsCache=new Map();
-let groups={offense:[],defense:[],special:[],other:[]};
+let groups={offense:[],defense:[],special:[],participation:[],other:[]};
 function metricCategory(key){
+ if(['games_played','snaps_played'].includes(key))return 'participation';
  if(/^(def_|total_tackles|defensive_impact)/.test(key))return 'defense';
  if(/^(fg_|pat_|punting_|punt_|kick_|return_|punts_)/.test(key))return 'special';
  if(/^(passing_|pass_|sacks_suffered|average_time_to_throw|ngs_|qb_dropped_interceptions|td_int_ratio)/.test(key))return 'offense';
@@ -73,9 +74,9 @@ function metricCategory(key){
 function setupMetricCatalogue(){
  const keys=Array.isArray(playerIndex.metrics)?playerIndex.metrics:[];
  const labels=playerIndex.metric_labels||{};
- groups={offense:[],defense:[],special:[],other:[]};
+ groups={offense:[],defense:[],special:[],participation:[],other:[]};
  keys.forEach(key=>groups[metricCategory(key)].push([labels[key]||key.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),key]));
- const categoryLabels={offense:'Offense',defense:'Defense',special:'Special teams',other:'Other'};
+ const categoryLabels={offense:'Offense',defense:'Defense',special:'Special teams',participation:'Participation',other:'Other'};
  $('profileMetric').innerHTML=Object.keys(groups).filter(k=>groups[k].length).map(k=>'<option value="'+k+'">'+categoryLabels[k]+'</option>').join('');
  const options=keys.map(key=>'<option value="'+clean(key)+'">'+clean(labels[key]||key)+'</option>').join('');
  $('chartMetric').innerHTML=options;
@@ -116,8 +117,8 @@ function showProfile(profile){
  const positions=[...new Set(seasons.map(s=>s.position).filter(Boolean))];
  const firstSeason=seasons[0]?.season,lastSeason=seasons[seasons.length-1]?.season;
  $('playerMeta').innerHTML=[positions.join(' / '),allTeams.join(' · '),seasons.length+' seasons',firstSeason+'–'+lastSeason].filter(Boolean).map(x=>'<span class="chip">'+clean(x)+'</span>').join('');syncFavoritePlayerButton();
- const sumStat=key=>seasons.reduce((sum,season)=>sum+(Number.isFinite(Number(season.stats?.[key]))?Number(season.stats[key]):0),0),att=sumStat('attempts'),cmp=sumStat('completions'),yards=sumStat('passing_yards'),td=sumStat('passing_tds'),ints=sumStat('passing_interceptions'),epa=sumStat('passing_epa'),sacks=sumStat('sacks_suffered'),dropbacks=att+sacks;const totals=[['Passing attempts (ATT)',att],['Completions (CMP)',cmp],['Completion percentage (CMP%)',att?100*cmp/att:null],['Passing yards (YDS)',yards],['Yards per attempt (Y/A)',att?yards/att:null],['Passing touchdowns (TD)',td],['Interceptions (INT)',ints],['Touchdown percentage (TD%)',att?100*td/att:null],['Interception percentage (INT%)',att?100*ints/att:null],['Passing EPA per dropback (EPA/DB)',dropbacks?epa/dropbacks:null]];
- $('careerKpis').innerHTML=totals.map(([label,value])=>'<div class="card"><div class="label">'+clean(label)+'</div><div class="value">'+(value===null?'—':fmt(value,2)+(label.includes('%')?'%':''))+'</div><div class="note">Career total / aggregate</div></div>').join('');
+ const sumStat=key=>seasons.reduce((sum,season)=>sum+(Number.isFinite(Number(season.stats?.[key]))?Number(season.stats[key]):0),0),sumAvailable=key=>{const values=seasons.map(season=>season.stats?.[key]).filter(value=>value!==undefined&&value!==null&&Number.isFinite(Number(value)));return values.length?values.reduce((sum,value)=>sum+Number(value),0):null},att=sumStat('attempts'),cmp=sumStat('completions'),yards=sumStat('passing_yards'),td=sumStat('passing_tds'),ints=sumStat('passing_interceptions'),epa=sumStat('passing_epa'),sacks=sumStat('sacks_suffered'),dropbacks=att+sacks,gpYears=seasons.filter(season=>season.stats?.games_played!==undefined).length,snapYears=seasons.filter(season=>season.stats?.snaps_played!==undefined).length;const totals=[['Passing attempts (ATT)',att],['Completions (CMP)',cmp],['Completion percentage (CMP%)',att?100*cmp/att:null],['Passing yards (YDS)',yards],['Yards per attempt (Y/A)',att?yards/att:null],['Passing touchdowns (TD)',td],['Interceptions (INT)',ints],['Touchdown percentage (TD%)',att?100*td/att:null],['Interception percentage (INT%)',att?100*ints/att:null],['Passing EPA per dropback (EPA/DB)',dropbacks?epa/dropbacks:null],['Games played (GP)',sumAvailable('games_played'),gpYears+' of '+seasons.length+' profile seasons with snap-count coverage'],['Snaps played (SNAPS)',sumAvailable('snaps_played'),snapYears+' of '+seasons.length+' profile seasons with snap-count coverage']];
+ $('careerKpis').innerHTML=totals.map(([label,value,note])=>'<div class="card"><div class="label">'+clean(label)+'</div><div class="value">'+(value===null?'—':fmt(value,2)+(label.includes('%')?'%':''))+'</div><div class="note">'+clean(note||'Career total / aggregate')+'</div></div>').join('');
  $('seasonSelect').innerHTML=seasons.slice().reverse().map(s=>'<option value="'+s.season+'">'+s.season+'</option>').join('');
  renderProgression();renderSelectedSeason();
  const url=new URL(location.href);url.searchParams.set('player',profile.name);url.searchParams.delete('id');history.replaceState({},'',url);
@@ -164,9 +165,9 @@ async function loadGameLog(){
   const visible=rows.filter(row=>phase==='ALL'||String(pick(row,['season_type'])||'REG').toUpperCase().startsWith(phase));
   visible.sort((a,b)=>Number(a.week)-Number(b.week));
   if(!visible.length){$('gameLogStatus').textContent='No player game rows were found for this season and phase.';$('gameLog').innerHTML='';return;}
-  const columns=[['Week','week'],['Phase','season_type'],['Team','recent_team'],['Opponent','opponent_team'],['ATT','attempts'],['CMP','completions'],['CMP%','completion_pct'],['YDS','passing_yards'],['Y/A','pass_yards_per_attempt'],['TD','passing_tds'],['INT','passing_interceptions'],['TD%','pass_td_pct'],['INT%','pass_int_pct'],['EPA/DB','passing_epa_per_dropback'],['Rushing Yds','rushing_yards'],['Rush TD','rushing_tds'],['Receiving Yds','receiving_yards'],['Rec TD','receiving_tds']];
+  const columns=[['Week','week'],['Phase','season_type'],['Team','recent_team'],['Opponent','opponent_team'],['GP','games_played'],['SNAPS','snaps_played'],['ATT','attempts'],['CMP','completions'],['CMP%','completion_pct'],['YDS','passing_yards'],['Y/A','pass_yards_per_attempt'],['TD','passing_tds'],['INT','passing_interceptions'],['TD%','pass_td_pct'],['INT%','pass_int_pct'],['EPA/DB','passing_epa_per_dropback'],['Rushing Yds','rushing_yards'],['Rush TD','rushing_tds'],['Receiving Yds','receiving_yards'],['Rec TD','receiving_tds']];
   $('gameLog').innerHTML='<div class="tablewrap"><table><thead><tr>'+columns.map(c=>'<th>'+clean(c[0])+'</th>').join('')+'</tr></thead><tbody>'+visible.map(row=>{const get=key=>Number(pick(row,[key])||0),att=get('attempts'),cmp=get('completions'),yds=get('passing_yards'),td=get('passing_tds'),ints=get('passing_interceptions')||get('interceptions'),epa=Number(pick(row,['passing_epa'])),sacks=Number(pick(row,['sacks_suffered','sacks_taken'])),derived={completion_pct:att?100*cmp/att:null,pass_yards_per_attempt:att?yds/att:null,pass_td_pct:att?100*td/att:null,pass_int_pct:att?100*ints/att:null,passing_epa_per_dropback:att+sacks?epa/(att+sacks):null};return '<tr>'+columns.map(([label,key])=>{const value=Object.prototype.hasOwnProperty.call(derived,key)?derived[key]:pick(row,[key]);return '<td>'+clean(value===null||value===''||value===undefined?'—':typeof value==='number'?fmt(value,key==='passing_epa_per_dropback'?3:1)+(key.endsWith('_pct')?'%':''):value)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
-  $('gameLogStatus').textContent='Loaded '+visible.length+' player-week rows for '+year+'.';
+  $('gameLogStatus').textContent='Loaded '+visible.length+' player-week rows for '+year+'. GP and SNAPS are sourced from nflverse/PFR snap counts (2012 onward); blank values mean unavailable.';
  }catch(error){$('gameLogStatus').textContent='Could not load the game log: '+error.message;$('gameLog').innerHTML='';}
  finally{$('loadGameLog').disabled=false;}
 }
@@ -179,7 +180,7 @@ async function init(){
   playerIndex=await response.json();
   if(playerIndex.version!==1||!Array.isArray(playerIndex.players))throw new Error('Player directory has an unsupported format.');
   setupMetricCatalogue();
-  $('directoryNote').textContent=playerIndex.players.length.toLocaleString()+' players · '+playerIndex.loaded+' seasons indexed · '+(playerIndex.metrics||[]).length+' selectable metrics · 2000–2026';
+  $('directoryNote').textContent=playerIndex.players.length.toLocaleString()+' players · '+playerIndex.loaded+' seasons indexed · '+(playerIndex.metrics||[]).length+' selectable metrics · GP/SNAPS coverage: 2012 onward where snap-count data is available';
   $('playerNames').innerHTML=playerIndex.players.map(p=>'<option value="'+clean(p.name)+'"></option>').join('');
   $('status').textContent='Player directory ready. Search for a player to open a shareable profile.';
   const params=new URLSearchParams(location.search),requested=params.get('player')||'';

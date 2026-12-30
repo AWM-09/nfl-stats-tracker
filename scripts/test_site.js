@@ -67,7 +67,16 @@ assert.ok(!tracker.includes('Verified NFL all-time reference'), 'The removed off
 assert.ok(tracker.includes('data-view="records"'), 'Main tracker is missing its Records view.');
 
 const player = fs.readFileSync(path.join(site, 'player.html'), 'utf8');
+const commentary = fs.readFileSync(path.join(site, 'commentary.html'), 'utf8');
 assert.ok(player.includes('./data/player-index.json'), 'Player profile page must use the generated profile index.');
+assert.match(tracker, /games_played:\{label:'Games played \(GP\)'/, 'Tracker metrics must include Games Played.');
+assert.match(tracker, /snaps_played:\{label:'Snaps played \(SNAPS\)'/, 'Tracker metrics must include Snaps Played.');
+assert.match(tracker, /value="games_played">Games played \(GP\)/, 'Games Played must be selectable in the tracker.');
+assert.match(tracker, /value="snaps_played">Snaps played \(SNAPS\)/, 'Snaps Played must be selectable in the tracker.');
+assert.match(player, /\['GP','games_played'\].*\['SNAPS','snaps_played'\]/, 'Player game logs must show both participation stats.');
+assert.match(player, /Games played \(GP\).*sumAvailable\('games_played'\)/, 'Player profile summaries must aggregate Games Played with coverage noted.');
+assert.match(player, /Snaps played \(SNAPS\).*sumAvailable\('snaps_played'\)/, 'Player profile summaries must aggregate Snaps Played with coverage noted.');
+assert.match(commentary, /value="games_played">Games played \(GP\).*value="snaps_played">Snaps played \(SNAPS\)/, 'Commentary facts must offer both participation stats.');
 assert.ok(player.includes('stats_player_week_'), 'Player profile page must support on-demand game logs.');
 assert.ok(player.includes("searchParams.set('player'"), 'Player profiles must have shareable query URLs.');
 
